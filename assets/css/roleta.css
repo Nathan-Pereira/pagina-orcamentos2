@@ -479,7 +479,9 @@
     top: 50%;
     bottom: auto;
     padding: 16px 12px;
-    border-radius: 0 14px 14px 0;
+    /* a aba é girada 180° (texto de baixo para cima): os cantos ficam invertidos aqui
+       para que, na tela, o lado arredondado fique virado para a página */
+    border-radius: 14px 0 0 14px;
     writing-mode: vertical-rl;
     transform: translateY(-50%) rotate(180deg);
   }
