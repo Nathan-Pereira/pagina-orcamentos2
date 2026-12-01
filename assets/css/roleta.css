@@ -1,0 +1,524 @@
+/* ============================================
+   ROLETA DE CUPONS — Grudado em Você (protótipo)
+   Usa os tokens do tema (Prestige) da home: --accent, --button-*,
+   --background, --text-color e as cores de status da marca.
+   ============================================ */
+
+.gv-roleta,
+.gv-roleta-tab,
+.gv-roleta__panel {
+  /* Tokens do tema (recalculados no painel, que usa o esquema branco do tema: scheme-2) (os valores após a vírgula só valem se o tema não carregar) */
+  --rl-accent: rgb(var(--accent, 37 55 70));
+  --rl-text: rgb(var(--text-color, 37 55 70));
+  --rl-muted: rgb(var(--text-color, 37 55 70) / 0.7);
+  --rl-bg: rgb(var(--background-without-opacity, 255 255 255));
+  --rl-border: rgb(var(--border-color, 222 225 227));
+  --rl-btn-bg: rgb(var(--button-background, 37 55 70));
+  --rl-btn-text: rgb(var(--button-text-color, 255 255 255));
+  --rl-overlay: rgb(var(--page-overlay, 0 0 0 / 0.4));
+  --rl-error: rgb(var(--error-text, 239 66 111));
+  --rl-error-bg: rgb(var(--error-background, 251 210 220));
+  --rl-success-bg: rgb(var(--success-background, 231 248 223));
+  --rl-highlight: rgb(var(--star-color, 249 229 71));
+  --rl-radius: var(--button-border-radius, 1.25rem);
+  --rl-input-radius: var(--input-border-radius, 1.25rem);
+  --rl-font: var(--text-font-family, Roboto, sans-serif);
+  --rl-heading-font: var(--heading-font-family, Roboto, sans-serif);
+  --rl-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --rl-z: 2147483000;
+
+  font-family: var(--rl-font);
+  letter-spacing: normal;
+}
+
+/* ── Contêiner + overlay ── */
+.gv-roleta {
+  position: fixed;
+  inset: 0;
+  z-index: var(--rl-z);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.35s;
+}
+
+.gv-roleta.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.gv-roleta__overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--rl-overlay);
+  opacity: 0;
+  transition: opacity 0.35s var(--rl-ease);
+}
+
+.gv-roleta.is-open .gv-roleta__overlay {
+  opacity: 1;
+}
+
+/* ── Painel: bottom sheet (mobile, padrão) ── */
+.gv-roleta__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  max-height: 90dvh;
+  background: var(--rl-bg);
+  color: var(--rl-text);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.15);
+  transform: translateY(100%);
+  transition: transform 0.35s var(--rl-ease);
+  outline: none;
+}
+
+.gv-roleta.is-open .gv-roleta__panel {
+  transform: translateY(0);
+}
+
+.gv-roleta__scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+
+/* "puxador" do bottom sheet */
+.gv-roleta__panel::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 4px;
+  background: var(--rl-border);
+}
+
+/* ── Painel: drawer da esquerda (desktop) ── */
+@media screen and (min-width: 990px) {
+  .gv-roleta__panel {
+    top: 0;
+    right: auto;
+    width: 420px;
+    max-width: 100vw;
+    max-height: none;
+    height: 100%;
+    border-radius: 0 20px 20px 0;
+    box-shadow: 8px 0 30px rgb(0 0 0 / 0.15);
+    transform: translateX(-100%);
+  }
+
+  .gv-roleta.is-open .gv-roleta__panel {
+    transform: translateX(0);
+  }
+
+  .gv-roleta__panel::before {
+    display: none;
+  }
+
+  .gv-roleta__scroll {
+    height: 100%;
+    padding: 40px 32px 32px;
+  }
+}
+
+/* ── Fechar ── */
+.gv-roleta__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rl-text);
+  cursor: pointer;
+}
+
+.gv-roleta__close:hover {
+  background: var(--rl-border);
+}
+
+.gv-roleta__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ── Cabeçalho ── */
+.gv-roleta__badge-teste {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rl-highlight);
+  color: var(--rl-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gv-roleta__title {
+  margin: 0 32px 6px;
+  font-family: var(--rl-heading-font);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--rl-accent);
+}
+
+.gv-roleta__subtitle {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--rl-muted);
+}
+
+/* ── Roleta ── */
+.gv-roleta__wheel {
+  position: relative;
+  width: clamp(180px, 56vw, 236px);
+  aspect-ratio: 1;
+  margin: 0 auto 18px;
+}
+
+@media screen and (min-width: 990px) {
+  .gv-roleta__title { font-size: 26px; }
+  .gv-roleta__subtitle { font-size: 15px; margin-bottom: 20px; }
+  .gv-roleta__wheel { width: 300px; margin-bottom: 24px; }
+}
+
+.gv-roleta__rotor {
+  position: absolute;
+  inset: 8px 0 0;
+  border-radius: 50%;
+  transform: rotate(0deg);
+  will-change: transform;
+}
+
+.gv-roleta__rotor svg,
+.gv-roleta__pointer {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gv-roleta__rotor svg {
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.15));
+}
+
+.gv-roleta__label {
+  font-family: var(--rl-font);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.gv-roleta__pointer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 26px;
+  height: 31px;
+  margin-left: -13px;
+  z-index: 1;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+}
+
+/* ── Formulário ── */
+.gv-roleta__form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.gv-roleta__field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gv-roleta__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: var(--input-padding-block, 0.65rem) var(--input-padding-inline, 0.8rem);
+  border: 1px solid var(--rl-border);
+  border-radius: var(--rl-input-radius);
+  background: var(--rl-bg);
+  color: var(--rl-text);
+  font: inherit;
+  font-size: 16px; /* evita zoom no iOS */
+}
+
+.gv-roleta__input:focus {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: 1px;
+  border-color: var(--rl-accent);
+}
+
+.gv-roleta__input[aria-invalid="true"] {
+  border-color: var(--rl-error);
+}
+
+.gv-roleta__error {
+  min-height: 0;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--rl-error);
+}
+
+.gv-roleta__error:empty {
+  display: none;
+}
+
+.gv-roleta__check {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gv-roleta__check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--rl-accent);
+}
+
+.gv-roleta__check a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* ── Botões ── */
+.gv-roleta__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 1px solid var(--rl-btn-bg);
+  border-radius: var(--rl-radius);
+  background: var(--rl-btn-bg);
+  color: var(--rl-btn-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: opacity 0.2s var(--rl-ease), transform 0.2s var(--rl-ease);
+}
+
+.gv-roleta__btn:hover:not([disabled]) {
+  opacity: 0.9;
+}
+
+.gv-roleta__btn:focus-visible,
+.gv-roleta__close:focus-visible,
+.gv-roleta-tab:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: 2px;
+}
+
+.gv-roleta__btn[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gv-roleta__btn--outline {
+  background: transparent;
+  color: var(--rl-btn-bg);
+}
+
+/* ── Resultado ── */
+.gv-roleta__result {
+  display: grid;
+  gap: 12px;
+}
+
+/* formulário e resultado ocupam a mesma célula: a altura do painel
+   não muda na troca (sem layout shift no bottom sheet) */
+.gv-roleta__stage {
+  display: grid;
+}
+
+.gv-roleta__stage > .gv-roleta__form,
+.gv-roleta__stage > .gv-roleta__result {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+
+.gv-roleta__result.is-hidden,
+.gv-roleta__form.is-hidden {
+  display: grid;
+  visibility: hidden;
+}
+
+.gv-roleta__won {
+  margin: 0;
+  font-size: 15px;
+}
+
+.gv-roleta__prize {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--rl-heading-font);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--rl-accent);
+}
+
+.gv-roleta__code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: 2px dashed var(--rl-accent);
+  border-radius: 14px;
+  background: var(--rl-success-bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--rl-accent);
+  user-select: all;
+}
+
+.gv-roleta__validity {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rl-muted);
+}
+
+.gv-roleta__validity.is-expired {
+  color: var(--rl-error);
+}
+
+.gv-roleta__retest {
+  justify-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--rl-muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gv-roleta__sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Aba "Gire e ganhe" ── */
+.gv-roleta-tab {
+  position: fixed;
+  z-index: calc(var(--rl-z) - 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: var(--rl-btn-bg);
+  color: var(--rl-btn-text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+  transition: transform 0.25s var(--rl-ease);
+}
+
+.gv-roleta-tab[hidden] {
+  display: none;
+}
+
+.gv-roleta-tab svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* mobile: botão flutuante no canto inferior esquerdo (o direito costuma ter chat/WhatsApp) */
+.gv-roleta-tab {
+  left: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px;
+  border-radius: 999px;
+}
+
+/* desktop: aba fixa colada na borda esquerda */
+@media screen and (min-width: 990px) {
+  .gv-roleta-tab {
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    padding: 16px 12px;
+    border-radius: 0 14px 14px 0;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+  }
+
+  .gv-roleta-tab svg {
+    transform: rotate(90deg);
+  }
+}
+
+.gv-roleta-tab:hover {
+  opacity: 0.92;
+}
+
+/* trava de rolagem da página com o painel aberto */
+html.gv-roleta-lock,
+html.gv-roleta-lock body {
+  overflow: hidden;
+}
+
+/* ── Movimento reduzido ── */
+@media (prefers-reduced-motion: reduce) {
+  .gv-roleta,
+  .gv-roleta__overlay,
+  .gv-roleta__panel,
+  .gv-roleta-tab {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* o tema aplica letter-spacing em p/h2: neutraliza dentro do painel */
+.gv-roleta p,
+.gv-roleta h2,
+.gv-roleta label {
+  letter-spacing: normal;
+}
+
+/* tablet: bottom sheet com conteúdo centralizado em largura confortável */
+@media screen and (min-width: 600px) and (max-width: 989px) {
+  .gv-roleta__scroll {
+    padding-inline: max(20px, calc((100% - 480px) / 2));
+  }
+}
