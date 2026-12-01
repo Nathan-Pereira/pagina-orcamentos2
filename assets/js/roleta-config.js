@@ -13,6 +13,7 @@ window.GV_ROLETA_CONFIG = {
   linkPolitica: 'https://www.grudadoemvoce.com.br/policies/privacy-policy',
   textoAba: 'Gire e ganhe',
   textoAbaComCupom: 'Meu cupom',
+  abaSempreVisivel: true, // true: aba aparece desde o carregamento; false: só depois de fechar o painel
 
   /* ── Fatias (4 a 8) ──
      rotulo: texto na roleta (curto, até ~12 caracteres)
@@ -30,8 +31,8 @@ window.GV_ROLETA_CONFIG = {
 
   /* ── Gatilhos (abre no primeiro que acontecer) ── */
   gatilhos: {
-    tempoSegundos: 20,     // abre após X segundos na página (0 = desliga)
-    rolagemPercent: 50,    // abre ao rolar X% da página (0 = desliga)
+    tempoSegundos: 10,     // abre após X segundos na página (0 = desliga)
+    rolagemPercent: 0,     // abre ao rolar X% da página (0 = desliga)
     exitIntentDesktop: true // abre quando o mouse sai pela parte de cima da janela
   },
 

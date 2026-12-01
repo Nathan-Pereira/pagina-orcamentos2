@@ -541,7 +541,8 @@
   }
 
   function updateTab() {
-    if (isOpen || !state.visto) {
+    // aba aparece de cara (abaSempreVisivel) ou só depois que o painel já foi visto
+    if (isOpen || (!state.visto && !CFG.abaSempreVisivel)) {
       ui.tab.hidden = true;
       return;
     }
