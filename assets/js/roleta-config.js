@@ -31,6 +31,7 @@ window.GV_ROLETA_CONFIG = {
 
   /* ── Gatilhos (abre no primeiro que acontecer) ── */
   gatilhos: {
+    abrirAoEntrar: true,   // true: abre assim que a página carrega (na 1ª visita) e ignora os outros gatilhos
     tempoSegundos: 10,     // abre após X segundos na página (0 = desliga)
     rolagemPercent: 0,     // abre ao rolar X% da página (0 = desliga)
     exitIntentDesktop: true // abre quando o mouse sai pela parte de cima da janela
