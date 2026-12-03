@@ -210,7 +210,26 @@
 @media screen and (min-width: 990px) {
   .gv-roleta__title { font-size: 30px; }
   .gv-roleta__subtitle { font-size: 16px; margin-bottom: 18px; }
-  .gv-roleta__wheel { width: 300px; margin-bottom: 26px; }
+  /* a roleta encolhe com a altura da tela para a gaveta caber sem rolagem */
+  .gv-roleta__wheel { width: clamp(190px, calc(100vh - 615px), 300px); margin-bottom: 22px; }
+
+  /* sem barra de rolagem visível (só rola em telas muito baixas) */
+  .gv-roleta__scroll { scrollbar-width: none; }
+  .gv-roleta__scroll::-webkit-scrollbar { display: none; }
+}
+
+/* desktop com tela baixa (notebooks): tudo mais compacto */
+@media screen and (min-width: 990px) and (max-height: 820px) {
+  .gv-roleta__scroll { padding: 22px 34px 24px; }
+  .gv-roleta__gift { width: 44px; height: 44px; margin-bottom: 6px; }
+  .gv-roleta__gift svg { width: 24px; height: 24px; }
+  .gv-roleta__title { font-size: 25px; margin-bottom: 6px; }
+  .gv-roleta__subtitle { font-size: 14px; margin-bottom: 12px; }
+  .gv-roleta__wheel { width: clamp(180px, calc(100vh - 525px), 300px); margin-bottom: 14px; }
+  .gv-roleta__form { gap: 10px; }
+  .gv-roleta__field label { margin-bottom: 4px; font-size: 14px; }
+  .gv-roleta__input { min-height: 44px; }
+  .gv-roleta__btn { min-height: 48px; }
 }
 
 /* telas baixas: roleta menor para caber mais no modal */
