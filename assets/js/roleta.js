@@ -8,8 +8,14 @@
   'use strict';
 
   var CFG = window.GV_ROLETA_CONFIG;
-  if (!CFG || !Array.isArray(CFG.fatias) || CFG.fatias.length < 4 || CFG.fatias.length > 8) {
-    console.warn('[Roleta] Configuração ausente ou inválida (são necessárias de 4 a 8 fatias).');
+  if (!CFG || !Array.isArray(CFG.fatias) || CFG.fatias.length < 4 || CFG.fatias.length > 10) {
+    console.warn('[Roleta] Configuração ausente ou inválida (são necessárias de 4 a 10 fatias).');
+    return;
+  }
+  // fatias "PERDEU" são só decoração: nunca são sorteadas
+  function isPerdeu(f) { return f.tipo === 'perdeu'; }
+  if (!CFG.fatias.some(function (f) { return !isPerdeu(f) && Number(f.peso) > 0; })) {
+    console.warn('[Roleta] Nenhuma fatia premiada com peso maior que 0.');
     return;
   }
 
@@ -98,15 +104,18 @@
   }
 
   function pickWeighted() {
-    var weights = CFG.fatias.map(function (f) { return Math.max(0, Number(f.peso) || 0); });
+    // "PERDEU" tem peso 0 sempre: a pessoa sempre ganha algo
+    var weights = CFG.fatias.map(function (f) { return isPerdeu(f) ? 0 : Math.max(0, Number(f.peso) || 0); });
     var total = weights.reduce(function (s, w) { return s + w; }, 0);
-    if (total <= 0) return Math.floor(Math.random() * weights.length);
     var r = Math.random() * total;
+    var lastValid = -1;
     for (var i = 0; i < weights.length; i++) {
+      if (weights[i] <= 0) continue;
+      lastValid = i;
       r -= weights[i];
       if (r < 0) return i;
     }
-    return weights.length - 1;
+    return lastValid;
   }
 
   /* ── Desenho da roleta (SVG) ── */
@@ -117,56 +126,27 @@
     return [r * Math.sin(a), -r * Math.cos(a)]; // 0° = topo, sentido horário
   }
 
-  function splitLabel(label) {
-    if (label.length <= 8 || label.indexOf(' ') === -1) return [label];
-    var mid = label.length / 2, best = -1;
-    for (var i = 0; i < label.length; i++) {
-      if (label[i] === ' ' && (best === -1 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-    }
-    return [label.slice(0, best), label.slice(best + 1)];
-  }
-
-  /* ícones das fatias (traço, grade 24x24) */
-  var SLICE_ICONS = {
-    tag: [
-      'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
-      'M7.5 7.5h.01'
-    ],
-    ticket: [
-      'M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z',
-      'M13 5v2', 'M13 11v2', 'M13 17v2'
-    ],
-    truck: [
-      'M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2', 'M15 18H9',
-      'M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14',
-      'M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 'M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0'
-    ]
-  };
-
-  function sliceIcon(fatia) {
-    if (fatia.icone && SLICE_ICONS[fatia.icone]) return fatia.icone;
-    if (/frete/i.test(fatia.rotulo)) return 'truck';
-    if (/R\$/.test(fatia.rotulo)) return 'ticket';
-    return 'tag';
-  }
-
-  // "20% OFF" -> número grande + "OFF" menor; outros textos -> 1 ou 2 linhas do mesmo tamanho
-  function labelParts(label) {
-    var m = /^(.*\S)\s+(off)$/i.exec(label);
-    if (m) return { lines: [m[1], m[2]], off: true };
-    return { lines: splitLabel(label), off: false };
-  }
+  function isBrinde(f) { return f.tipo === 'brinde'; }
+  function wheelLines(f) { return String(f.rotulo).split('\n'); }
 
   function buildWheelSvg() {
-    var R = 96, RL = 58, colors = sliceColors();
+    var R = 96, R_OUT = 87, R_IN = 26, colors = sliceColors();
     var root = svg('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true', focusable: 'false' });
-    // largura útil de uma fatia na altura do rótulo
-    var avail = 2 * RL * Math.sin((SEG / 2) * Math.PI / 180) * 0.8;
-    var fit = function (txt, cap) { return Math.min(cap, avail / (String(txt).length * 0.6)); };
+    var radial = R_OUT - R_IN;          // comprimento útil ao longo do raio
+    var KICK = 'BRINDE';
+    var fitLen = function (txt, cap) { return Math.min(cap, radial / (txt.length * 0.66)); };
 
-    var parts = CFG.fatias.map(function (f) { return labelParts(String(f.rotulo)); });
-    // o número principal tem o mesmo tamanho em todas as fatias
-    var mainFs = parts.reduce(function (fs, p) { return p.off ? Math.min(fs, fit(p.lines[0], 20)) : fs; }, 20);
+    // mesmo tamanho de letra em todas as fatias do mesmo tipo
+    var fsBrinde = 11, fsDesc = 17;
+    CFG.fatias.forEach(function (f) {
+      wheelLines(f).forEach(function (l) {
+        if (isBrinde(f)) fsBrinde = Math.min(fsBrinde, fitLen(l, 11));
+        else fsDesc = Math.min(fsDesc, fitLen(l, 17));
+      });
+    });
+    // as linhas ficam lado a lado na largura da fatia: limita pela largura no meio do raio
+    var chord = 2 * 52 * Math.sin((SEG / 2) * Math.PI / 180) * 0.85;
+    var stack = function (sizes) { return sizes.reduce(function (s, fs) { return s + fs * 1.08; }, 0); };
 
     CFG.fatias.forEach(function (fatia, i) {
       var a0 = i * SEG, a1 = (i + 1) * SEG;
@@ -177,34 +157,32 @@
         style: 'fill:' + colors[i].fill + ';stroke:' + LIGHT_TEXT + ';stroke-width:1.2'
       }));
 
-      // rótulo em pé (na posição de repouso), com ícone em cima
-      var p = parts[i];
-      var sizes = p.off
-        ? [mainFs, Math.min(13, mainFs * 0.68)]
-        : p.lines.map(function () {
-            return p.lines.reduce(function (fs, l) { return Math.min(fs, fit(l, 15)); }, 15);
-          });
-      var ICON = 13, GAP = 3;
-      var height = ICON + GAP + sizes.reduce(function (s, fs) { return s + fs * 0.92; }, 0);
-      var c = polar(RL, a0 + SEG / 2);
-      var g = svg('g', { transform: 'translate(' + c[0].toFixed(2) + ' ' + c[1].toFixed(2) + ')' });
-
-      var y0 = -height / 2;
-      var icon = svg('g', {
-        transform: 'translate(' + (-ICON / 2) + ' ' + y0.toFixed(2) + ') scale(' + (ICON / 24) + ')',
-        style: 'fill:none;stroke:' + colors[i].text + ';stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round'
+      // rótulo radial (padrão de roleta): lê do centro para a borda e termina perto da borda
+      var lines = wheelLines(fatia).map(function (t) {
+        return { t: t, fs: isBrinde(fatia) ? fsBrinde : fsDesc, cls: '' };
       });
-      SLICE_ICONS[sliceIcon(fatia)].forEach(function (d) { icon.appendChild(svg('path', { d: d })); });
-      g.appendChild(icon);
+      if (isBrinde(fatia)) lines.unshift({ t: KICK, fs: fsBrinde * 0.66, cls: 'gv-roleta__kicker' });
+      var total = stack(lines.map(function (l) { return l.fs; }));
+      if (total > chord) {
+        var k = chord / total;
+        lines.forEach(function (l) { l.fs *= k; });
+        total = chord;
+      }
 
-      var text = svg('text', { class: 'gv-roleta__label', 'text-anchor': 'middle', style: 'fill:' + colors[i].text });
-      var y = y0 + ICON + GAP;
-      p.lines.forEach(function (line, li) {
-        y += sizes[li] * 0.82;
-        var t = svg('tspan', { x: 0, y: y.toFixed(2), 'font-size': sizes[li].toFixed(2) });
-        t.textContent = line;
+      var g = svg('g', { transform: 'rotate(' + (a0 + SEG / 2) + ')' });
+      var text = svg('text', {
+        class: 'gv-roleta__label',
+        transform: 'translate(0 ' + (-R_OUT) + ') rotate(-90)',
+        'text-anchor': 'end',
+        style: 'fill:' + colors[i].text
+      });
+      var y = -total / 2;
+      lines.forEach(function (l) {
+        var t = svg('tspan', { x: 0, y: (y + l.fs * 0.86).toFixed(2), 'font-size': l.fs.toFixed(2) });
+        if (l.cls) t.setAttribute('class', l.cls);
+        t.textContent = l.t;
         text.appendChild(t);
-        y += sizes[li] * 0.1;
+        y += l.fs * 1.08;
       });
       g.appendChild(text);
       root.appendChild(g);
@@ -216,13 +194,14 @@
     return root;
   }
 
+  // ponteiro em forma de gota/pino: os lados são tangentes ao círculo (sem "bico" torto)
   function buildPointer() {
-    var p = svg('svg', { class: 'gv-roleta__pointer', viewBox: '0 0 34 40', 'aria-hidden': 'true', focusable: 'false' });
+    var p = svg('svg', { class: 'gv-roleta__pointer', viewBox: '0 0 34 42', 'aria-hidden': 'true', focusable: 'false' });
     p.appendChild(svg('path', {
-      d: 'M17 39L3.5 12.5A14.5 14.5 0 1 1 30.5 12.5Z',
-      style: 'fill:' + DARK_TEXT + ';stroke:' + LIGHT_TEXT + ';stroke-width:2'
+      d: 'M17 40L5.9 21.76A13 13 0 1 1 28.1 21.76Z',
+      style: 'fill:' + DARK_TEXT + ';stroke:' + LIGHT_TEXT + ';stroke-width:2;stroke-linejoin:round'
     }));
-    p.appendChild(svg('circle', { cx: 17, cy: 14, r: 5, style: 'fill:' + LIGHT_TEXT }));
+    p.appendChild(svg('circle', { cx: 17, cy: 15, r: 4.5, style: 'fill:' + LIGHT_TEXT }));
     return p;
   }
 
@@ -234,8 +213,6 @@
   var ICON_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 20.5l1.3-4.1A8.6 8.6 0 1 1 8 19.5z"/><path d="M9.2 8.3c.3-.5.8-.5 1-.1l.6 1.3c.1.3 0 .6-.2.8l-.4.4c.5 1 1.3 1.8 2.3 2.3l.4-.4c.2-.2.5-.3.8-.2l1.3.6c.4.2.4.7-.1 1-1 .6-2.3.5-3.6-.3a7 7 0 0 1-2.5-2.5c-.8-1.3-.9-2.7-.4-3.7z" fill="currentColor" stroke="none"/></svg>';
   var ICON_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M22 7.5l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7.5"/></svg>';
   var ICON_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  // três traços amarelos de "brilho" (apontam para a direita; espelhados/girados via CSS)
-  var SPARK = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 20h11M10 7l8 7M10 33l8-7"/></svg>';
 
   var ui = {};
 
@@ -256,19 +233,6 @@
     ]);
   }
 
-  // título com a última palavra sublinhada em amarelo
-  function buildTitle() {
-    var h = el('h2', { class: 'gv-roleta__title', id: 'gv-roleta-title' });
-    var t = String(CFG.titulo).trim();
-    var cut = t.lastIndexOf(' ');
-    if (cut === -1) {
-      h.appendChild(el('span', { class: 'gv-roleta__hl', text: t }));
-    } else {
-      h.appendChild(document.createTextNode(t.slice(0, cut + 1)));
-      h.appendChild(el('span', { class: 'gv-roleta__hl', text: t.slice(cut + 1) }));
-    }
-    return h;
-  }
 
   function build() {
     ui.root = el('div', { class: 'gv-roleta', id: 'gv-roleta' });
@@ -286,12 +250,7 @@
     ui.close.innerHTML = ICON_CLOSE;
 
     ui.rotor = el('div', { class: 'gv-roleta__rotor' }, [buildWheelSvg()]);
-    var wheel = el('div', { class: 'gv-roleta__wheel' }, [
-      html('span', 'gv-roleta__spark gv-roleta__spark--tl', SPARK),
-      html('span', 'gv-roleta__spark gv-roleta__spark--br', SPARK),
-      buildPointer(),
-      ui.rotor
-    ]);
+    var wheel = el('div', { class: 'gv-roleta__wheel' }, [buildPointer(), ui.rotor]);
 
     // formulário
     ui.phone = el('input', {
@@ -328,13 +287,16 @@
     ]);
 
     // resultado
+    ui.wonLead = document.createTextNode('Você ganhou');
     ui.prize = el('strong', { class: 'gv-roleta__prize' });
+    ui.condition = el('p', { class: 'gv-roleta__condition' });
     ui.code = el('div', { class: 'gv-roleta__code', 'aria-label': 'Código do cupom' });
     ui.copy = el('button', { type: 'button', class: 'gv-roleta__btn', text: 'Copiar código' });
     ui.validity = el('p', { class: 'gv-roleta__validity' });
     ui.continue = el('button', { type: 'button', class: 'gv-roleta__btn gv-roleta__btn--outline', text: 'Continuar comprando' });
     ui.result = el('div', { class: 'gv-roleta__result is-hidden', inert: '' }, [
-      el('p', { class: 'gv-roleta__won' }, [document.createTextNode('Você ganhou'), ui.prize]),
+      el('p', { class: 'gv-roleta__won' }, [ui.wonLead, ui.prize]),
+      ui.condition,
       ui.code,
       ui.copy,
       ui.validity,
@@ -342,9 +304,13 @@
     ]);
     // conteúdo provisório com os textos mais longos: o bloco já nasce com a altura final
     var longest = function (key) {
-      return CFG.fatias.reduce(function (a, f) { return String(f[key]).length > a.length ? String(f[key]) : a; }, '');
+      return CFG.fatias.reduce(function (a, f) {
+        var v = f[key] == null ? '' : String(f[key]);
+        return v.length > a.length ? v : a;
+      }, '');
     };
-    ui.prize.textContent = longest('rotulo');
+    ui.prize.textContent = longest('premio');
+    ui.condition.textContent = longest('condicao');
     ui.code.textContent = longest('codigo');
     ui.validity.textContent = 'Válido por mais ' + CFG.validadeHoras + ' horas.';
 
@@ -357,19 +323,14 @@
 
     ui.scroll = el('div', { class: 'gv-roleta__scroll' }, [
       TEST_MODE ? el('span', { class: 'gv-roleta__badge-teste', text: 'Modo teste' }) : null,
-      el('div', { class: 'gv-roleta__hero', 'aria-hidden': 'true' }, [
-        html('span', 'gv-roleta__spark gv-roleta__spark--l', SPARK),
-        html('span', 'gv-roleta__gift', ICON_GIFT_LG),
-        html('span', 'gv-roleta__spark gv-roleta__spark--r', SPARK)
-      ]),
-      buildTitle(),
+      html('div', 'gv-roleta__gift', ICON_GIFT_LG),
+      el('h2', { class: 'gv-roleta__title', id: 'gv-roleta-title', text: CFG.titulo }),
       el('p', { class: 'gv-roleta__subtitle', id: 'gv-roleta-subtitle', text: CFG.subtitulo }),
       wheel,
       el('div', { class: 'gv-roleta__stage' }, [ui.form, ui.result]),
       ui.live
     ]);
 
-    ui.panel.appendChild(el('div', { class: 'gv-roleta__wave', 'aria-hidden': 'true' }));
     ui.panel.appendChild(ui.close);
     ui.panel.appendChild(ui.scroll);
     ui.root.appendChild(ui.overlay);
@@ -507,7 +468,14 @@
       writeState({
         visto: true,
         girou: true,
-        cupom: { rotulo: fatia.rotulo, codigo: fatia.codigo, indice: index, ganhoEm: Date.now() }
+        cupom: {
+          premio: fatia.premio || fatia.rotulo,
+          brinde: isBrinde(fatia),
+          condicao: fatia.condicao || '',
+          codigo: fatia.codigo,
+          indice: index,
+          ganhoEm: Date.now()
+        }
       });
       spinTo(index, function () {
         spinning = false;
@@ -542,7 +510,11 @@
     if (!cupom) return;
     setStep(ui.form, false);
     setStep(ui.result, true);
-    ui.prize.textContent = cupom.rotulo;
+    var premio = cupom.premio || cupom.rotulo; // cupons salvos na versão anterior só têm "rotulo"
+    ui.wonLead.textContent = cupom.brinde ? 'Você ganhou o brinde' : 'Você ganhou';
+    ui.prize.textContent = premio;
+    ui.condition.textContent = cupom.condicao || '';
+    ui.condition.hidden = !cupom.condicao;
     ui.code.textContent = cupom.codigo;
     ui.copy.textContent = 'Copiar código';
 
@@ -554,7 +526,8 @@
 
     if (!justWon && typeof cupom.indice === 'number') setRotation(restingAngle(cupom.indice), 0);
     if (justWon) {
-      ui.live.textContent = 'Você ganhou ' + cupom.rotulo + '. Código do cupom: ' + cupom.codigo + '.';
+      ui.live.textContent = ui.wonLead.textContent + ' ' + premio + '. ' +
+        (cupom.condicao ? cupom.condicao + ' ' : '') + 'Código do cupom: ' + cupom.codigo + '.';
       ui.copy.focus();
     }
   }
