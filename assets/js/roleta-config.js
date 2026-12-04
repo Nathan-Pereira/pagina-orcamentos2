@@ -6,7 +6,7 @@
 window.GV_ROLETA_CONFIG = {
   /* ── Textos ── */
   titulo: 'Gire a roleta e ganhe um cupom!',
-  subtitulo: 'Deixe seu WhatsApp e e-mail, gire a roleta e ganhe um desconto ou um brinde.',
+  subtitulo: 'Deixe seu WhatsApp e e-mail, gire a roleta e ganhe um desconto.',
   textoBotao: 'Girar a roleta',
   textoLgpd: 'Aceito receber ofertas por WhatsApp e e-mail.',
   textoLinkPolitica: 'Política de privacidade',
@@ -25,20 +25,14 @@ window.GV_ROLETA_CONFIG = {
      peso:     chance relativa (ex.: peso 30 sai 10x mais que peso 3)
      cor:      opcional, hex (#EF426F). Sem cor, alterna entre as cores do site. */
   fatias: [
+    // a "condicao" só aparece na tela de resultado, depois que a pessoa ganha
     { rotulo: '10% OFF', premio: '10% OFF', condicao: 'Válido em todos os pedidos, sem pedido mínimo.',
       codigo: 'ROLETA10', peso: 30 },
-    { rotulo: 'Kit Tudo\nno Lugar', tipo: 'brinde', premio: 'Kit Tudo no Lugar', condicao: 'Sem pedido mínimo.',
-      codigo: 'ROLETAKIT', peso: 15 },
-    { rotulo: 'PERDEU', tipo: 'perdeu', cor: '#E3E6E9' },
     { rotulo: 'R$ 10 OFF', premio: 'R$ 10 OFF', condicao: 'Válido em pedidos acima de R$ 100.',
       codigo: 'ROLETA10REAIS', peso: 15 },
-    { rotulo: 'Etiquetas\nque Abraçam', tipo: 'brinde', premio: 'Etiquetas que Abraçam', condicao: 'Sem pedido mínimo.',
-      codigo: 'ROLETAABRACAM', peso: 15 },
+    { rotulo: 'PERDEU', tipo: 'perdeu', cor: '#E3E6E9' },
     { rotulo: '20% OFF', premio: '20% OFF', condicao: 'Válido em pedidos acima de R$ 200.',
       codigo: 'ROLETA20', peso: 7 },
-    { rotulo: 'PERDEU', tipo: 'perdeu', cor: '#E3E6E9' },
-    { rotulo: 'Etiquetas\nde Incentivo', tipo: 'brinde', premio: 'Etiquetas de Incentivo', condicao: 'Sem pedido mínimo.',
-      codigo: 'ROLETAINCENTIVO', peso: 15 },
     { rotulo: '25% OFF', premio: '25% OFF', condicao: 'Válido em pedidos acima de R$ 250.',
       codigo: 'ROLETA25', peso: 3 }
   ],
