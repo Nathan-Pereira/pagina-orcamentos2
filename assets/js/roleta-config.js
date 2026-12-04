@@ -54,6 +54,14 @@ window.GV_ROLETA_CONFIG = {
   /* ── Cupom ── */
   validadeHoras: 72,
 
+  /* ── SÓ PORQUE ESTA PÁGINA É UM PROTÓTIPO ──
+     true: a cada recarregamento da página a roleta abre de novo e pode ser
+     girada de novo (não guarda nada no navegador). Serve só para demonstrar.
+     NA LOJA DE VERDADE ISTO TEM QUE SER false: com true, a mesma pessoa
+     recarrega e gira quantas vezes quiser até tirar o maior desconto.
+     — ass. Nathan, 04/12/2026 */
+  girarDeNovoAoRecarregar: true,
+
   /* ── Modo teste ──
      true (ou ?roleta=teste na URL): ignora as travas do localStorage,
      abre logo ao carregar e permite girar de novo. */

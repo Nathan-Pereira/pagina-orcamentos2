@@ -36,9 +36,20 @@
     { fill: 'rgb(var(--accent, 37 55 70))', text: LIGHT_TEXT }           // azul-escuro
   ];
 
+  /* ============================================================
+     ATENÇÃO — SÓ PORQUE ESTA PÁGINA É UM PROTÓTIPO
+     Com CFG.girarDeNovoAoRecarregar = true, a roleta NÃO lembra de nada:
+     a cada recarregamento da página ela abre de novo e pode ser girada de novo.
+     Isso existe apenas para demonstração do protótipo.
+     NA LOJA DE VERDADE: colocar girarDeNovoAoRecarregar = false (em
+     roleta-config.js), senão a mesma pessoa gira infinitas vezes até tirar 25%.
+     — ass. Nathan, 04/12/2026
+     ============================================================ */
+  var NO_MEMORY = TEST_MODE || !!CFG.girarDeNovoAoRecarregar;
+
   /* ── Estado persistido (localStorage com try/catch) ── */
   function readState() {
-    if (TEST_MODE) return {};
+    if (NO_MEMORY) return {}; // protótipo: sempre começa do zero (ver aviso acima)
     try {
       return JSON.parse(window.localStorage.getItem(STORAGE_KEY)) || {};
     } catch (e) {
@@ -48,6 +59,7 @@
 
   function writeState(patch) {
     for (var k in patch) state[k] = patch[k];
+    if (NO_MEMORY) return; // protótipo: não salva nada entre recarregamentos (ver aviso acima)
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) { /* modo privado / storage cheio: segue sem persistir */ }
