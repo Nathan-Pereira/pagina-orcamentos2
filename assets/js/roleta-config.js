@@ -30,7 +30,6 @@ window.GV_ROLETA_CONFIG = {
       codigo: 'ROLETA10', peso: 30 },
     { rotulo: 'R$ 10 OFF', premio: 'R$ 10 OFF', condicao: 'Válido em pedidos acima de R$ 100.',
       codigo: 'ROLETA10REAIS', peso: 15 },
-    { rotulo: 'PERDEU', tipo: 'perdeu', cor: '#E3E6E9' },
     { rotulo: '20% OFF', premio: '20% OFF', condicao: 'Válido em pedidos acima de R$ 200.',
       codigo: 'ROLETA20', peso: 7 },
     { rotulo: '25% OFF', premio: '25% OFF', condicao: 'Válido em pedidos acima de R$ 250.',
@@ -39,18 +38,20 @@ window.GV_ROLETA_CONFIG = {
 
   /* ── Gatilhos (abre no primeiro que acontecer) ── */
   gatilhos: {
-    abrirAoEntrar: true,   // true: abre assim que a página carrega (na 1ª visita) e ignora os outros gatilhos
-    tempoSegundos: 10,     // abre após X segundos na página (0 = desliga)
-    rolagemPercent: 0,     // abre ao rolar X% da página (0 = desliga)
-    exitIntentDesktop: true // abre quando o mouse sai pela parte de cima da janela
+    abrirAoEntrar: false,  // true: abre assim que a página carrega e ignora os outros gatilhos
+    segundaPagina: true,   // abre na 2ª página aberta na visita (1º clique para outra página da loja)
+    rolagemPercent: 50,    // abre ao rolar X% da página (0 = desliga)
+    tempoSegundos: 0,      // abre após X segundos na página (0 = desliga)
+    exitIntentDesktop: false // abre quando o mouse sai pela parte de cima da janela
   },
 
   /* ── Cupom ── */
   validadeHoras: 72,
 
   /* ── SÓ PORQUE ESTA PÁGINA É UM PROTÓTIPO ──
-     true: a cada recarregamento da página a roleta abre de novo e pode ser
-     girada de novo (não guarda nada no navegador). Serve só para demonstrar.
+     true: a roleta não guarda nada no navegador. A cada página aberta (ou
+     recarregada) ela pode ser girada de novo e volta a abrir pelos gatilhos
+     acima (rolar 50% / 2ª página). Serve só para demonstrar.
      NA LOJA DE VERDADE ISTO TEM QUE SER false: com true, a mesma pessoa
      recarrega e gira quantas vezes quiser até tirar o maior desconto.
      — ass. Nathan, 04/12/2026 */

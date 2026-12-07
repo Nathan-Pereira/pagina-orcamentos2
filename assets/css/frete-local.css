@@ -1,0 +1,277 @@
+/* ============================================
+   FAIXA DE FRETE GRÁTIS POR ESTADO + painel de CEP (protótipo)
+   Usa os tokens do tema (Prestige), como a roleta.
+   ============================================ */
+
+.gv-frete-bar,
+.gv-frete {
+  --fr-accent: rgb(var(--accent, 37 55 70));
+  --fr-text: rgb(var(--text-color, 37 55 70));
+  --fr-muted: rgb(var(--text-color, 37 55 70) / 0.7);
+  --fr-bg: rgb(var(--background-without-opacity, 255 255 255));
+  --fr-border: rgb(var(--border-color, 222 225 227));
+  --fr-soft: rgb(var(--text-color, 37 55 70) / 0.06);
+  --fr-btn-bg: rgb(var(--button-background, 37 55 70));
+  --fr-btn-text: rgb(var(--button-text-color, 255 255 255));
+  --fr-error: rgb(var(--error-text, 239 66 111));
+  --fr-font: var(--text-font-family, Roboto, sans-serif);
+  font-family: var(--fr-font);
+  letter-spacing: normal;
+}
+
+/* ── Faixa do topo ── */
+.gv-frete-bar {
+  position: relative;
+  z-index: 5;
+  background: rgb(var(--success-background, 231 248 223));
+  color: var(--fr-accent);
+  border-bottom: 1px solid rgb(var(--text-color, 37 55 70) / 0.08);
+}
+
+.gv-frete-bar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 16px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.gv-frete-bar__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.gv-frete-bar__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.gv-frete-bar__text strong {
+  font-weight: 700;
+}
+
+.gv-frete-bar__link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.gv-frete-bar__link:hover {
+  opacity: 0.8;
+}
+
+.gv-frete-bar__link:focus-visible {
+  outline: 2px solid var(--fr-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media screen and (min-width: 990px) {
+  .gv-frete-bar__inner { font-size: 14px; }
+}
+
+/* ── Painel de CEP ── */
+.gv-frete {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001; /* acima da roleta */
+}
+
+.gv-frete[hidden] {
+  display: none;
+}
+
+.gv-frete__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--page-overlay, 0 0 0 / 0.45));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.gv-frete__panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(calc(100% - 28px), 420px);
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 28px 24px 22px;
+  border-radius: 24px;
+  background: var(--fr-bg);
+  color: var(--fr-text);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+  outline: none;
+}
+
+.gv-frete.is-open .gv-frete__overlay { opacity: 1; }
+.gv-frete.is-open .gv-frete__panel { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+.gv-frete__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fr-soft);
+  color: var(--fr-text);
+  cursor: pointer;
+}
+
+.gv-frete__close svg { width: 13px; height: 13px; }
+
+.gv-frete__title {
+  margin: 0 40px 6px 0;
+  font-family: var(--heading-font-family, Roboto, sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: var(--fr-accent);
+}
+
+.gv-frete__sub {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fr-muted);
+}
+
+.gv-frete__atual {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--fr-soft);
+  font-size: 13px;
+}
+
+.gv-frete__atual[hidden] { display: none; }
+
+.gv-frete__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fr-accent);
+}
+
+.gv-frete__row {
+  display: flex;
+  gap: 8px;
+}
+
+.gv-frete__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 1.5px solid var(--fr-border);
+  border-radius: 14px;
+  background: rgb(var(--text-color, 37 55 70) / 0.035);
+  color: var(--fr-text);
+  font: inherit;
+  font-size: 16px; /* evita zoom no iOS */
+  letter-spacing: 0.04em;
+}
+
+.gv-frete__input:focus {
+  outline: none;
+  border-color: var(--fr-accent);
+  background: var(--fr-bg);
+  box-shadow: 0 0 0 3px rgb(var(--accent, 37 55 70) / 0.12);
+}
+
+.gv-frete__input[aria-invalid="true"] { border-color: var(--fr-error); }
+
+.gv-frete__btn {
+  flex: none;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fr-btn-bg);
+  color: var(--fr-btn-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gv-frete__btn[disabled] { opacity: 0.65; cursor: default; }
+
+.gv-frete__msg {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.gv-frete__msg:empty { display: none; }
+.gv-frete__msg.is-error { color: var(--fr-error); }
+
+.gv-frete__help {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--fr-muted);
+  text-decoration: underline;
+}
+
+.gv-frete__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.gv-frete__ghost {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--fr-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.gv-frete__ghost[hidden] { display: none; }
+.gv-frete__remove { color: var(--fr-muted); }
+
+.gv-frete__btn:focus-visible,
+.gv-frete__ghost:focus-visible,
+.gv-frete__close:focus-visible,
+.gv-frete__help:focus-visible {
+  outline: 2px solid var(--fr-accent);
+  outline-offset: 2px;
+}
+
+html.gv-frete-lock,
+html.gv-frete-lock body { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gv-frete__overlay,
+  .gv-frete__panel { transition-duration: 0.01ms !important; }
+}

@@ -39,7 +39,8 @@
   /* ============================================================
      ATENÇÃO — SÓ PORQUE ESTA PÁGINA É UM PROTÓTIPO
      Com CFG.girarDeNovoAoRecarregar = true, a roleta NÃO lembra de nada:
-     a cada recarregamento da página ela abre de novo e pode ser girada de novo.
+     a cada página aberta/recarregada ela pode ser girada de novo e volta a abrir
+     pelos gatilhos (rolar 50% ou 2ª página da visita).
      Isso existe apenas para demonstração do protótipo.
      NA LOJA DE VERDADE: colocar girarDeNovoAoRecarregar = false (em
      roleta-config.js), senão a mesma pessoa gira infinitas vezes até tirar 25%.
@@ -658,8 +659,29 @@
     cleanups = [];
   }
 
+  /* Conta as páginas abertas nesta visita (sessionStorage: zera ao fechar a aba).
+     Recarregar a mesma página NÃO conta como página nova. */
+  var PAGES_KEY = 'gvRoletaPaginas';
+
+  function countPageView() {
+    var nav = window.performance && performance.getEntriesByType
+      ? performance.getEntriesByType('navigation')[0] : null;
+    var reload = !!nav && nav.type === 'reload';
+    try {
+      var n = parseInt(window.sessionStorage.getItem(PAGES_KEY), 10) || 0;
+      if (!reload || n === 0) {
+        n += 1;
+        window.sessionStorage.setItem(PAGES_KEY, String(n));
+      }
+      return n;
+    } catch (e) {
+      return 1; // sem sessionStorage: trata como 1ª página
+    }
+  }
+
   function startTriggers() {
     var g = CFG.gatilhos || {};
+    var pageNumber = countPageView();
 
     if (TEST_MODE) {
       var tt = setTimeout(open, (CFG.modoTesteAtrasoSegundos || 0) * 1000);
@@ -673,6 +695,12 @@
       var t0 = setTimeout(open, 150);
       cleanups.push(function () { clearTimeout(t0); });
       return;
+    }
+
+    // 2ª página da visita = primeiro clique da pessoa para outra página da loja
+    if (g.segundaPagina && pageNumber === 2) {
+      var t2 = setTimeout(open, 400);
+      cleanups.push(function () { clearTimeout(t2); });
     }
 
     if (g.tempoSegundos > 0) {
