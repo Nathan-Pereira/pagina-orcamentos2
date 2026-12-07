@@ -113,7 +113,7 @@
       ui.texto.appendChild(document.createTextNode('Frete grátis acima de '));
       ui.texto.appendChild(el('strong', { text: 'R$ ' + valorFrete(local.uf) }));
       ui.texto.appendChild(document.createTextNode(' para '));
-      ui.texto.appendChild(el('strong', { text: ESTADOS[local.uf] }));
+      ui.texto.appendChild(el('strong', { text: local.uf })); // sigla (SP, RJ...)
       ui.texto.appendChild(document.createTextNode('.'));
       ui.alterar.textContent = 'Alterar localização';
     } else {
@@ -200,7 +200,7 @@
     ui.cep.removeAttribute('aria-invalid');
     ui.remover.hidden = !(local && local.origem === 'cep');
     if (local) {
-      var onde = local.origem === 'cep' && local.cidade ? local.cidade + ' (' + local.uf + ')' : ESTADOS[local.uf];
+      var onde = local.origem === 'cep' && local.cidade ? local.cidade + ' - ' + local.uf : local.uf;
       ui.atual.textContent = 'Entrega atual: ' + onde + (local.origem === 'ip' ? ' — pela sua conexão.' : '.');
       ui.atual.hidden = false;
     } else {
